@@ -60,21 +60,29 @@ class CartProvider with ChangeNotifier {
 
   // 4. A public "getter" to calculate the total number of items
   int get itemCount {
-    int total = 0;
-    for (var item in _items) {
-      total += item.quantity;
-    }
-    return total;
+    // This 'fold' is a cleaner way to sum a list.
+    return _items.fold(0, (total, item) => total + item.quantity);
   }
 
   // 5. A public "getter" to calculate the total price
-  double get totalPrice {
+  double get subtotal {
     double total = 0.0;
     for (var item in _items) {
       total += (item.price * item.quantity);
     }
     return total;
   }
+
+  // 2. ADD this new getter for VAT (12%)
+  double get vat {
+    return subtotal * 0.12; // 12% of the subtotal
+  }
+  
+  // 3. ADD this new getter for the FINAL total
+  double get totalPriceWithVat {
+    return subtotal + vat;
+  }
+
 
   Future<void> _fetchCart() async {
     if (_userId == null) return; // Not logged in, nothing to fetch
@@ -121,41 +129,46 @@ class CartProvider with ChangeNotifier {
       print('Error saving cart: $e');
     }
   }
-
-    // 7. ADD THIS CONSTRUCTOR
+     // 2. ADD this new EMPTY constructor.
   CartProvider() {
-    print('CartProvider initialized');
-    // Listen to authentication changes
+    print('CartProvider created.');
+  }
+
+  // 3. ADD this new PUBLIC method. We moved all the logic here.
+  void initializeAuthListener() {
+    print('CartProvider auth listener initialized');
     _authSubscription = _auth.authStateChanges().listen((User? user) {
       if (user == null) {
-        // User is logged out
         print('User logged out, clearing cart.');
         _userId = null;
-        _items = []; // Clear local cart
+        _items = []; 
       } else {
-        // User is logged in
         print('User logged in: ${user.uid}. Fetching cart...');
         _userId = user.uid;
-        _fetchCart(); // Load their cart from Firestore
+        _fetchCart(); 
       }
-      // Notify listeners to update UI (e.g., clear cart badge on logout)
       notifyListeners();
     });
   }
 
-
-  // 6. The main logic: "Add Item to Cart"
-  void addItem(String id, String name, double price) {
-    // 7. Check if the item is already in the cart
+   // 2. THIS IS THE NEW, UPDATED FUNCTION:
+  void addItem(String id, String name, double price, int quantity) {
+    // 3. Check if the item is already in the cart
     var index = _items.indexWhere((item) => item.id == id);
 
     if (index != -1) {
-      // 8. If YES: just increase the quantity
-      _items[index].quantity++;
+      // 4. If YES: Add the new quantity to the existing quantity
+      _items[index].quantity += quantity;
     } else {
-      // 9. If NO: add it to the list as a new item
-      _items.add(CartItem(id: id, name: name, price: price));
+      // 5. If NO: Add the item with the specified quantity
+      _items.add(CartItem(
+        id: id,
+        name: name,
+        price: price,
+        quantity: quantity, // Use the quantity from the parameter
+      ));
     }
+
 
     // 10. CRITICAL: This tells all "listening" widgets to rebuild!
     _saveCart(); // 10. ADD THIS LINE
@@ -183,18 +196,23 @@ class CartProvider with ChangeNotifier {
       final List<Map<String, dynamic>> cartData = 
           _items.map((item) => item.toJson()).toList();
       
-      // 4. Get total price and item count from our getters
-      final double total = totalPrice;
+      // 1. --- THIS IS THE CHANGE ---
+      //    Get all our new calculated values
+      final double sub = subtotal;
+      final double v = vat;
+      final double total = totalPriceWithVat;
       final int count = itemCount;
 
-      // 5. Create a new document in the 'orders' collection
+      // 2. Update the data we save to Firestore
       await _firestore.collection('orders').add({
         'userId': _userId,
-        'items': cartData, // Our list of item maps
-        'totalPrice': total,
+        'items': cartData,
+        'subtotal': sub,       // 3. ADD THIS
+        'vat': v,            // 4. ADD THIS
+        'totalPrice': total,   // 5. This is now the VAT-inclusive price
         'itemCount': count,
-        'status': 'Pending', // 6. IMPORTANT: For admin verification
-        'createdAt': FieldValue.serverTimestamp(), // For sorting
+        'status': 'Pending',
+        'createdAt': FieldValue.serverTimestamp(),
       });
       
       // 7. Note: We DO NOT clear the cart here.

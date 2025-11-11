@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:ecommerce_app/widgets/order_card.dart'; // 1. Import our new card
+import 'package:ecommerce_app/screens/order_details_screen.dart'; 
 
 class OrderHistoryScreen extends StatelessWidget {
   const OrderHistoryScreen({super.key});
@@ -61,7 +62,17 @@ class OrderHistoryScreen extends StatelessWidget {
                     final orderData = orderDocs[index].data() as Map<String, dynamic>;
                     
                     // 14. Return our custom OrderCard widget
-                    return OrderCard(orderData: orderData);
+                    return GestureDetector(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => OrderDetailsScreen(orderData: orderData),
+                          ),
+                        );
+                      },
+                      child: OrderCard(orderData: orderData),
+                    );
                   },
                 );
               },

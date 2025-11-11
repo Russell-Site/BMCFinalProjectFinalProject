@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "555234128726",
+    "project_id": "my-ecommerce-app-lancero",
+    "storage_bucket": "my-ecommerce-app-lancero.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:555234128726:android:b584048b3472742bac9cf7",
+        "android_client_info": {
+          "package_name": "com.example.ecommerce_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB9wZsoVFuTnO8puygGlZHvvFa9klv_JdI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

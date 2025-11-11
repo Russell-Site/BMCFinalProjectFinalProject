@@ -67,3 +67,4 @@ class DefaultFirebaseOptions {
     storageBucket: 'my-ecommerce-app-lancero.firebasestorage.app',
   );
 }
+
